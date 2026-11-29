@@ -25,9 +25,13 @@ q4_0
 -ctvd
 q4_0
 --kv-window
-77824
+65536
 --spec-draft-kv-window
 8192
+--cache-ram
+1024
+--ctx-checkpoints
+8
 -ot
 token_embd.weight=CPU
 --spec-type

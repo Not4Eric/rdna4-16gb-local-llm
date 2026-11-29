@@ -15,9 +15,9 @@ All hill-climb decode numbers are medians over a fixed 6-prompt panel (Python LR
 | **Prefill @ ~4k / ~32k / ~100k+** | 1132 / 1087 / 701 | **1642 / 1401 / 946 tok/s** | 674 / 465 / — | **667 / 461 / 270 tok/s** (@119k) |
 | **Long-ctx TTFT (cold / warm)** | 132 s / — | **105.6 s cold / 3.0 s warm** | — | **441.4 s cold / 1.4–1.6 s warm** |
 | **Needle retrieval (100k–119k)** | 3/3 | **3/3** (7/7 across 3 reps @100k) | — | **3/3** (@118,955 tok = 91% of 128k) |
-| **Peak VRAM (of 15.92 GiB)** | 14.80 GiB | **14.93 GiB** (`~1.0 GiB` free) | 14.14 GiB | **14.80 GiB** (`1.12 GiB` free, zero KV spill) |
-| **Cold startup (`-lm dio`)** | 8.2 s | **6.0 s** | 5.2 s | **4.1 – 5.1 s** |
-| **Context window** | 131,072 | **131,072** (`77,824` cells VRAM + pinned spill) | 131,072 | **131,072** (100% VRAM-resident) |
+| **Peak VRAM (of 15.92 GiB)** | 14.80 GiB | **14.35 GiB** (`1.57 GiB` free) | 14.14 GiB | **14.80 GiB** (`1.12 GiB` free, zero KV spill) |
+| **Cold startup (`-lm dio`)** | 8.2 s | **6.0 – 6.6 s** | 5.2 s | **4.1 – 5.1 s** |
+| **Context window** | 131,072 | **131,072** (`65,536` cells VRAM + pinned spill) | 131,072 | **131,072** (100% VRAM-resident) |
 | **Vocabulary** | 248,320 | **248,320** (unpruned) | 200,058 | **200,058** (unpruned) |
 
 ### Which Model Should You Run?
@@ -150,10 +150,10 @@ python3 bench/stats.py logs/inkling2-mini.log
 ## Critical Gotchas (Already Baked Into `configs/`)
 
 1. **`-lm dio` (O_DIRECT loading) is mandatory on 16 GB RAM Linux.** Default `mmap` page-faults a 12 GB GGUF through a ~10 GB desktop page cache and collapses to ~25 MB/s thrashing (never becoming healthy on a cold boot). `-lm dio` streams sequentially at ~2.3 GB/s for a **4–6 s cold startup** every time without evicting desktop apps.
-2. **`FRANK_SERVER_CACHE_PINNED=0` and `FRANK_SERVER_CKPT_PINNED=0` are mandatory on 16 GB RAM.** Without them, `llama-server` pins ~5.7 GiB of non-swappable host RAM for prompt cache and context checkpoints.
+2. **`FRANK_SERVER_CACHE_PINNED=0`, `FRANK_SERVER_CKPT_PINNED=0`, `--cache-ram 1024`, and `--ctx-checkpoints 8` are mandatory on 16 GB RAM.** Without them, `llama-server` defaults to an 8 GiB prompt cache (`--cache-ram 8192`) plus up to 32 context checkpoints (~3.2 GiB on Qwen, ~1.0 GiB on Inkling), which grows over long sessions and triggers the Linux OOM killer. Capping them at `1024 MiB` + `8` checkpoints keeps single-slot warm prefix reuse intact while bounding host RAM.
 3. **`HSA_USERPTR_FOR_PAGED_MEM=0` on Linux ROCm.** Prevents 5–440 ms tail-latency stalls when Linux swaps or migrates pageable pages registered with ROCm.
 4. **Keep `--spec-ngram-mod-n-max 15` (not 16) on Qwen 3.8 27B.** `n-max 16` builds a 17-token verify batch (`K=17 > 16`), tripping an assertion in `gated_delta_net.cu` (`rinfo.head16`). `15` keeps the verify batch inside the 16-row HIP graph band.
-5. **`LLAMA_SERVER_SPEC_CKPT_DEVICE=0` is mandatory on Inkling 2 Mini.** With `ngram-mod`, the first short n-gram draft allocates a fixed ~10.2 MiB device staging buffer; at 100k+ context when the SWA ring fills up, rollback state grows by ~10 KiB and triggers `ggml_tallocr_alloc` abort. Host staging eliminates the crash at <0.3 ms cost.
+5. **`LLAMA_SERVER_SPEC_CKPT_DEVICE=0` is set on both models.** On Inkling 2 Mini, it prevents a `ggml_tallocr_alloc` abort when variable-size SWA rollback checkpoints grow at 100k+ context. On Qwen 3.8 27B, it keeps the 150 MiB speculative rollback checkpoint in host RAM, adding VRAM headroom alongside `--kv-window 65536` (~1.57 GiB free) to prevent HSA `SIGABRT` crashes after 50+ turns of HIP graph reallocs. *(If Qwen ever still hits a rare HSA abort in very long sessions, set `FRANK_STEP_LOOP=0` as a fallback.)*
 6. **Keep `-ub 128` on Inkling 2 Mini at 128k context.** Inkling 2 materializes an `[n_kv, n_ubatch, 24]` relative-position bias tensor (`kq_b`). At `-ub 256`, VRAM peaks at `15.89 GiB` and trips the 16 GB ceiling; `-ub 128` keeps peak VRAM at **`14.80 GiB`**.
 7. **Do not set Windows ROCm graph env vars (`DEBUG_HIP_FORCE_GRAPH_QUEUES=1`, `GGML_CUDA_GRAPH_OPT=1`) on Linux ROCm 7.16.** They leak ~150 MiB of HIP graph memory per phase switch on Linux.
 8. **Never run `-np 2` on a 16 GB card at 128k context** with these configs — they are sized for single-stream `-np 1`.
