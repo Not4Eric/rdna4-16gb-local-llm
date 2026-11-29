@@ -25,8 +25,8 @@ All hill-climb decode numbers are medians over a fixed 6-prompt panel (Python LR
 
 ### Which Model Should You Run?
 - **Qwen 3.8 27B (`switch-model qwen`, port `8081`)**: Fastest overall (80–108 tok/s decode, 1,642 tok/s prefill), lower factual hallucination, heavily accelerated by `rdna-boosts` + `llama-Frankenstein`.
-- **Inkling 2 Mini Unbound v3 (`switch-model inkling`, port `8082`)**: Uncensored `IQ3_M` with Prime anti-overthinking baked in (`-ncmoe 2 -ub 128`, 50–69 tok/s, `15.10 GiB` VRAM), 100% VRAM-resident 128k KV cache on clean upstream `llama.cpp`.
-- **Inkling 2 Mini Full-GPU (`switch-model inkling-fast`, port `8083`)**: `GSQ-RCO-IQ3_S` + `Unbound-v2.1-LoRA-r16` (`33 MiB`) at **100% GPU (`-ncmoe 0 -ub 256`)** → **74.1 tok/s** decode, **13.68 GiB** VRAM (**2.24 GiB free**). *(Set `INKLING_FAST_LORA=none` for base safeguarded `GSQ-RCO-IQ3_S` at **82.0 tok/s**.)*
+- **Inkling 2 Mini Unbound v3 (`switch-model inkling`, port `8082`)**: Uncensored `IQ3_M` with Prime anti-overthinking baked in (`-ncmoe 1 -ub 128 --spec-draft-n-ubatch 16`, **72.9 tok/s** median / 75+ peak, `15.33 GiB` VRAM), 100% VRAM-resident 128k KV cache on clean upstream `llama.cpp`.
+- **Inkling 2 Mini Full-GPU (`switch-model inkling-fast`, port `8083`)**: `GSQ-RCO-IQ3_S` + `Unbound-v2.1-LoRA-r16` (`33 MiB`) at **100% GPU (`-ncmoe 0 -ub 256 --spec-draft-n-ubatch 16`)** → **74.1 tok/s** decode, **13.73 GiB** VRAM (**2.19 GiB free**). *(Set `INKLING_FAST_LORA=none` for base safeguarded `GSQ-RCO-IQ3_S` at **82.0 tok/s**.)*
 
 ---
 
@@ -84,7 +84,17 @@ hf download nokeepai/Inkling-2-Mini-Unbound-GGUF \
 hf download ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF \
   dspark-Inkling-2-Mini-Q8_0-ista.gguf --local-dir models
 ```
-*(Tuned default uses `-ncmoe 2 -ub 128` + DSpark `n_max=2` + `ngram-mod` at `15.18 GiB` VRAM / `0.74 GiB` free. If you prefer 100% GPU with `1.00 GiB` free VRAM and faster prefill, omit `-md` and set `-ncmoe 0 -ub 256` with `ngram-mod` only for a steady `48.6–50.1 tok/s` everywhere.)*
+*(Tuned default uses `-ncmoe 1 -ub 128 --spec-draft-n-ubatch 16` + DSpark `n_max=2` + `ngram-mod` at `15.33 GiB` VRAM / `0.59 GiB` free, keeping the entire recurrent loop on GPU for **72.9 tok/s**.)*
+
+#### Inkling 2 Mini Full-GPU (`GSQ-RCO-IQ3_S`, 10.64 GiB + 33 MB Unbound v2.1 LoRA)
+```bash
+hf download ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF \
+  Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf --local-dir models
+
+hf download nokeepai/Inkling-2-Mini-Unbound-GGUF \
+  Inkling-2-Mini-Unbound-v2.1-LoRA-r16.gguf --local-dir models
+```
+*(Shares `dspark-Inkling-2-Mini-Q8_0-ista.gguf` above; runs at `-ncmoe 0 -ub 256 --spec-draft-n-ubatch 16` for **74.1 tok/s** at `13.73 GiB` VRAM / `2.19 GiB` free.)*
 
 ### 4. Put `switch-model` on Your `PATH` (Optional)
 ```bash
@@ -122,9 +132,11 @@ Merge [`configs/opencode.example.json`](configs/opencode.example.json) into `~/.
 ```bash
 ./bench/qualify.sh qwen
 ./bench/qualify.sh inkling
+./bench/qualify.sh inkling-fast
 
 python3 bench/bench.py --base-url http://127.0.0.1:8081 --model qwen38-27b --mode qwen
 python3 bench/bench.py --base-url http://127.0.0.1:8082 --model inkling2-mini --mode inkling
+python3 bench/bench.py --base-url http://127.0.0.1:8083 --model inkling2-mini-fast --mode inkling
 ```
 
 ---
