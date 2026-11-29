@@ -31,7 +31,7 @@ q4_0
 -ot
 token_embd.weight=CPU
 -ncmoe
-3
+0
 --spec-type
 draft-dspark,ngram-mod
 --spec-draft-n-max

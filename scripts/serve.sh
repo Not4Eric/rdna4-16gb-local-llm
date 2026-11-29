@@ -32,13 +32,16 @@ case "$TARGET" in
     PORT="${INKLING_PORT:-8082}"
     ALIAS="inkling2-mini"
     BIN="${INKLING_SERVER_BIN:-${LLAMA_SERVER_BIN:-$REPO_ROOT/bin/llama-server-inkling}}"
-    MODEL="${INKLING_MODEL:-$MODELS_DIR/Inkling-2-Mini-Unbound-v3-IQ3_M.gguf}"
-    if [[ ! -f "$MODEL" && -f "$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf" ]]; then
-      MODEL="$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+    MODEL="${INKLING_MODEL:-$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf}"
+    if [[ ! -f "$MODEL" && -f "$MODELS_DIR/Inkling-2-Mini-Unbound-v3-IQ3_M.gguf" ]]; then
+      MODEL="$MODELS_DIR/Inkling-2-Mini-Unbound-v3-IQ3_M.gguf"
     fi
     DRAFT="${INKLING_DRAFT_MODEL:-$MODELS_DIR/dspark-Inkling-2-Mini-Q8_0-ista.gguf}"
     [[ -f "$DRAFT" ]] || { echo "DSpark draft model not found: $DRAFT" >&2; exit 1; }
     EXTRA_ARGS=(-md "$DRAFT")
+    if [[ -n "${INKLING_LORA:-}" ]]; then
+      EXTRA_ARGS+=(--lora "$INKLING_LORA")
+    fi
     ARGS_FILE="$REPO_ROOT/configs/inkling2-mini.args"
     ENV_FILE="$REPO_ROOT/configs/inkling2-mini.env"
     ;;
