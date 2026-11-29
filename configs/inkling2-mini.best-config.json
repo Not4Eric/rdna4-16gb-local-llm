@@ -1,38 +1,31 @@
 {
-  "name": "inkling2-mini-128k",
-  "role": "Best single-stream 128k config for Inkling 2 Mini GSQ-RCO IQ3_S on RX 9070 XT 16 GB: native 3-layer DSpark ISTA Q8_0 drafter (n_max=3, probabilistic, 4096 draft KV window) + ngram-mod, 100% VRAM-resident 128k q4_0 KV cache (zero PCIe spill), -ub 128, -lm dio",
+  "name": "inkling2-mini-unbound-v3-128k",
+  "role": "Single-stream 128k config for Inkling 2 Mini Unbound v3 IQ3_M on RX 9070 XT 16 GB using clean upstream llama.cpp master (PR #33060 fused ops + PR #33053/#33063 compact indexed-bias FA, zero patches), native 3-layer DSpark Q8_0 drafter (n_max=2) + ngram-mod, 100% VRAM-resident 128k q4_0 KV, -ub 256, -ncmoe 3 (or -ncmoe 2 when desktop VRAM is minimal)",
   "engine": {
-    "llama_cpp_commit": "919794500",
-    "rdna_boosts_tag": "v18-919794500-r359",
-    "rdna_boosts_commit": "a0e7e62b9dc748ecfe1902101084c46c244748fe",
-    "llama_cpp_overdoing_commit": "1ec4b8c4858052afc4803aaabaf2fde69c35688c",
-    "local_patches": [
-      "patches/0001-inkling2-and-dspark.patch",
-      "patches/0002-inkling2-f16-kqb-inplace.patch"
-    ],
+    "repo": "https://github.com/ggml-org/llama.cpp",
+    "commit": "b80ec40d090c71399d9eb42eed17f4575ddef97c",
+    "local_patches": [],
     "target_gpu": "gfx1201 (AMD Radeon RX 9070 XT 16 GB)"
   },
   "weights": {
-    "model_repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
-    "model_file": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+    "model_repo": "nokeepai/Inkling-2-Mini-Unbound-GGUF",
+    "model_file": "Inkling-2-Mini-Unbound-v3-IQ3_M.gguf",
+    "model_sha256": "7744ceb97e843007661a7195a0bc9fbea1080fd8431f72ec080b6126feaf0884",
+    "draft_repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
     "draft_file": "dspark-Inkling-2-Mini-Q8_0-ista.gguf"
   },
   "port": 8082,
   "results": {
-    "baseline_no_spec_decode_tok_s": 35.66,
-    "decode_short_median_tok_s": 52.67,
-    "decode_short_control_range_tok_s": [52.3, 54.87],
-    "decode_short_code_peak_tok_s": 68.39,
-    "decode_119k_tok_s": [36.33, 46.14, 41.03],
-    "prefill_4985_tok_s": 666.7,
-    "prefill_38880_tok_s": 461.0,
-    "prefill_118955_tok_s": 269.7,
-    "ttft_119k_cold_s": 441.4,
-    "ttft_119k_warm_s": 1.4,
-    "needle_119k": "3/3 at 118,955 tokens (91% of 128k)",
-    "determinism_temp0": "6/6 byte-identical run-to-run",
-    "vram_peak_gib": 14.8,
-    "vram_free_gib": 1.12,
-    "startup_cold_s": 5.1
+    "upstream_no_spec_ub512_decode_tok_s": 50.11,
+    "upstream_no_spec_ub512_prefill_4k_32k_tok_s": [1698.6, 1302.9],
+    "dspark_n2_nc2_ub256_decode_short_median_tok_s": 55.95,
+    "dspark_n2_nc2_ub256_decode_code_peak_tok_s": 68.67,
+    "dspark_n2_nc2_ub256_prefill_4k_32k_119k_tok_s": [1097.1, 924.1, 635.0],
+    "decode_119k_tok_s": [42.67, 41.28, 42.87],
+    "ttft_119k_cold_s": 187.3,
+    "ttft_119k_warm_s": 0.9,
+    "needle_119k": "7/7 across all 3 reps (3/3, 1/1, 3/3 at 118,955 tokens = 91% of 128k)",
+    "startup_cold_s": 5.1,
+    "vram_note": "-ncmoe 2 peaks at 15.72 GiB during 119k prefill (fastest, 55.95 tok/s); -ncmoe 3 is the default in configs/inkling2-mini.args for ~0.7-1.0 GiB extra VRAM headroom on desktop Linux"
   }
 }

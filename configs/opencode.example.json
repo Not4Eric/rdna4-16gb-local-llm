@@ -29,7 +29,7 @@
       },
       "models": {
         "inkling2-mini": {
-          "name": "Inkling 2 Mini IQ3_S (128k, DSpark+n-gram)",
+          "name": "Inkling 2 Mini Unbound v3 IQ3_M (128k, DSpark+n-gram)",
           "tool_call": true,
           "reasoning": true,
           "limit": {

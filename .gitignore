@@ -1,4 +1,5 @@
-# Local downloads, builds, logs, and lock files
+# Local downloads, builds, symlinks, logs, and lock files
+bin/
 models/
 build/
 vendor/

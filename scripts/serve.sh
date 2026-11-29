@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# serve.sh [qwen38-27b|inkling2-mini] -- start llama-server cleanly in the background.
+# serve.sh [qwen38-27b|inkling2-mini] -- start the model-specific llama-server binary in the background.
 set -euo pipefail
 
 TARGET="${1:-}"
@@ -7,10 +7,7 @@ TARGET="${1:-}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODELS_DIR="${MODELS_DIR:-$REPO_ROOT/models}"
-LLAMA_SERVER_BIN="${LLAMA_SERVER_BIN:-$REPO_ROOT/build/bin/llama-server}"
 HOST="${HOST:-127.0.0.1}"
-
-[[ -x "$LLAMA_SERVER_BIN" ]] || { echo "llama-server binary not found or not executable: $LLAMA_SERVER_BIN (run scripts/build-engine.sh first or set LLAMA_SERVER_BIN)" >&2; exit 1; }
 
 exec 9>"$REPO_ROOT/.gpu.lock"
 flock -n 9 || { echo "GPU lock held (another launch active)" >&2; exit 2; }
@@ -23,6 +20,7 @@ case "$TARGET" in
   qwen38-27b)
     PORT="${QWEN_PORT:-8081}"
     ALIAS="qwen38-27b"
+    BIN="${QWEN_SERVER_BIN:-${LLAMA_SERVER_BIN:-$REPO_ROOT/bin/llama-server-qwen}}"
     MODEL="${QWEN_MODEL:-$MODELS_DIR/Swift-1.5-Qwen3.8-27B-heretic-GSQ-RCO-IQ3_S-mtp1.gguf}"
     if [[ ! -f "$MODEL" && -f "$MODELS_DIR/Swift-1.5-Qwen3.8-27B-heretic-GSQ-RCO-IQ3_S-mtp.gguf" ]]; then
       MODEL="$MODELS_DIR/Swift-1.5-Qwen3.8-27B-heretic-GSQ-RCO-IQ3_S-mtp.gguf"
@@ -33,7 +31,11 @@ case "$TARGET" in
   inkling2-mini)
     PORT="${INKLING_PORT:-8082}"
     ALIAS="inkling2-mini"
-    MODEL="${INKLING_MODEL:-$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf}"
+    BIN="${INKLING_SERVER_BIN:-${LLAMA_SERVER_BIN:-$REPO_ROOT/bin/llama-server-inkling}}"
+    MODEL="${INKLING_MODEL:-$MODELS_DIR/Inkling-2-Mini-Unbound-v3-IQ3_M.gguf}"
+    if [[ ! -f "$MODEL" && -f "$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf" ]]; then
+      MODEL="$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+    fi
     DRAFT="${INKLING_DRAFT_MODEL:-$MODELS_DIR/dspark-Inkling-2-Mini-Q8_0-ista.gguf}"
     [[ -f "$DRAFT" ]] || { echo "DSpark draft model not found: $DRAFT" >&2; exit 1; }
     EXTRA_ARGS=(-md "$DRAFT")
@@ -46,9 +48,11 @@ case "$TARGET" in
     ;;
 esac
 
+[[ -x "$BIN" ]] || { echo "llama-server binary not found or not executable: $BIN (run scripts/build-*-engine.sh first)" >&2; exit 1; }
 [[ -f "$MODEL" ]] || { echo "Model file not found: $MODEL" >&2; exit 1; }
 mapfile -t ARGS < "$ARGS_FILE"
 
+unset LD_LIBRARY_PATH || true
 set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
@@ -56,7 +60,7 @@ set +a
 
 for i in $(seq 1 30); do ss -ltn 2>/dev/null | grep -q ":$PORT " || break; sleep 1; done
 
-setsid nohup "$LLAMA_SERVER_BIN" \
+setsid nohup "$BIN" \
   -m "$MODEL" \
   --host "$HOST" --port "$PORT" -a "$ALIAS" --jinja \
   "${EXTRA_ARGS[@]}" \
