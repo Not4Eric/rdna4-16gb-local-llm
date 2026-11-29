@@ -16,6 +16,8 @@ off
 2048
 -ub
 128
+--spec-draft-n-ubatch
+16
 -ctk
 q4_0
 -ctv
@@ -31,7 +33,7 @@ q4_0
 -ot
 token_embd.weight=CPU
 -ncmoe
-2
+1
 --spec-type
 draft-dspark,ngram-mod
 --spec-draft-n-max

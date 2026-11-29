@@ -3,7 +3,7 @@
 Reproducible, 128k-context local LLM serving recipes tuned for an **AMD Radeon RX 9070 XT (`gfx1201`, 16 GB VRAM) + 16 GB DDR5 RAM** on Linux — using a clean **two-binary, zero-custom-patch** architecture behind one unified `switch-model` command:
 
 - **Qwen 3.8 27B (`IQ3_S` + MTP1 + n-gram)** on `llama-frankenstein` (`rdna-boosts v18-r359` + `J1–J7`) → **80–108 tok/s** short decode, **1,642 tok/s** prefill.
-- **Inkling 2 Mini Unbound v3 (`IQ3_M` + DSpark + n-gram, `-ncmoe 2 -ub 128`)** on clean **upstream `llama.cpp` `master`** (PR #33060 fused ops + PR #33053/#33063 compact indexed-bias FA, **zero patches**) → **50–69 tok/s** short decode (with Prime anti-overthinking baked in), **15.18 GiB** VRAM (**0.74 GiB free**), **7/7 needles** at **119k tokens**, and optional runtime LoRA support via `INKLING_LORA`.
+- **Inkling 2 Mini Unbound v3 (`IQ3_M` + DSpark + n-gram, `-ncmoe 1 -ub 128 --spec-draft-n-ubatch 16`)** on clean **upstream `llama.cpp` `master`** (PR #33060 fused ops + PR #33053/#33063 compact indexed-bias FA, **zero patches**) → **72.9 tok/s** median decode (`75+` peak, even with thinking enabled; Prime anti-overthinking baked in), **15.33 GiB** VRAM (**0.59 GiB free**), **4.0 s** cold start, **7/7 needles** at **119k tokens**, and optional runtime LoRA support via `INKLING_LORA`.
 
 ---
 
@@ -14,12 +14,12 @@ All hill-climb decode numbers are medians over a fixed 6-prompt panel (Python LR
 | Metric | Qwen 3.8 27B Baseline (stock, no spec) | **Qwen 3.8 27B Tuned (`qwen38-27b`)** | Inkling 2 Mini Baseline (old fork, no spec) | **Inkling 2 Mini (`inkling2-mini`, upstream)** |
 |---|---:|---:|---:|---:|
 | **Engine** | stock llama.cpp | `llama-frankenstein` (`r359 + J1–J7`) | old fork (no PR #33060) | **upstream `llama.cpp` `b80ec40`** (0 patches) |
-| **Short decode median** | 34.12 tok/s | **80.5 – 82.5 tok/s** (peaks **108.7**) | 35.66 tok/s | **55.95 tok/s** (`Unbound-v3-IQ3_M`, `-ncmoe 2`, peaks **68.7**) · 50.2 (thinking) · 82.0 (`GSQ-RCO-IQ3_S`, `-ncmoe 0`) |
+| **Short decode median** | 34.12 tok/s | **80.5 – 82.5 tok/s** (peaks **108.7**) | 35.66 tok/s | **72.9 tok/s** (`Unbound-v3-IQ3_M`, `-ncmoe 1`, peaks **75+**) · 74.1 (`inkling-fast`) · 82.0 (`GSQ-RCO-IQ3_S`, `-ncmoe 0`) |
 | **Long-ctx decode (100k–119k)** | 11.61 tok/s | **42.5 – 61.4 tok/s** (@100k) | — | **41.3 – 42.9 tok/s** (@119k, `Unbound-v3-IQ3_M`) |
 | **Prefill @ ~4k / ~32k / ~100k+** | 1132 / 1087 / 701 | **1642 / 1401 / 946 tok/s** | 674 / 465 / 270 | **1097 / 924 / 635 tok/s** (`-ub 256`) · **1699 / 1303** (`-ub 512`, no DSpark) |
 | **Long-ctx TTFT (cold / warm)** | 132 s / — | **105.6 s cold / 3.0 s warm** (@100k) | 441.4 s / 1.4 s | **187.3 s cold / 0.9–1.1 s warm** (@119k) |
 | **Needle retrieval (100k–119k)** | 3/3 | **3/3** (7/7 across 3 reps @100k) | 3/3 | **7/7** across all 3 reps (@118,955 tok = 91% of 128k) |
-| **Peak VRAM (of 15.92 GiB)** | 14.80 GiB | **14.35 GiB** (`1.57 GiB` free) | 14.14 GiB | **15.18 GiB** (`0.74 GiB` free, `-ncmoe 2 -ub 128`) · `14.92 GiB` (`-ncmoe 0`, no DSpark) |
+| **Peak VRAM (of 15.92 GiB)** | 14.80 GiB | **14.35 GiB** (`1.57 GiB` free) | 14.14 GiB | **15.33 GiB** (`0.59 GiB` free, `-ncmoe 1 -ub 128 -ubd 16`) · `13.73 GiB` (`inkling-fast`) |
 | **Cold startup (`-lm dio`)** | 8.2 s | **6.0 – 6.6 s** | 5.2 s | **4.5 – 5.1 s** |
 | **Context window** | 131,072 | **131,072** (`65,536` VRAM + pinned spill) | 131,072 | **131,072** (100% VRAM-resident KV) |
 
@@ -138,8 +138,8 @@ python3 bench/bench.py --base-url http://127.0.0.1:8082 --model inkling2-mini --
    - Keep `--spec-ngram-mod-n-max 15` (not 16 — `K=17 > 16` trips `gated_delta_net.cu`).
    - `--kv-window 65536` + `LLAMA_SERVER_SPEC_CKPT_DEVICE=0` keep **1.57 GiB free VRAM** for multi-hour 128k sessions. *(If Qwen ever still hits a rare HSA `SIGABRT`, set `FRANK_STEP_LOOP=0`.)*
 5. **Inkling 2 Mini Unbound v3 (`configs/inkling2-mini.*`):**
-   - `-ncmoe 2 -ub 128` + DSpark `n_max=2` + `ngram-mod` is the fastest `Unbound-v3-IQ3_M` setup (**50.2 tok/s** thinking, **56–69 tok/s** code/prose, **15.18 GiB** VRAM / `0.74 GiB` free).
-   - If you run heavy GPU desktop apps alongside it, bump `-ncmoe 2` → `-ncmoe 3` (`14.69 GiB` VRAM, `1.23 GiB` free).
+   - `-ncmoe 1 -ub 128 --spec-draft-n-ubatch 16` + DSpark `n_max=2` + `ngram-mod` keeps the entire recurrent loop on GPU (only offloading non-looped `blk.0` MoE to CPU), jumping from `50.6` → **`72.9 tok/s`** (+44%!) at `15.33 GiB` VRAM (`0.59 GiB` free).
+   - If you run heavy GPU desktop apps alongside it, bump `-ncmoe 1` → `-ncmoe 2` (`15.10 GiB`) or `-ncmoe 3` (`14.69 GiB`).
    - Optional runtime LoRAs can be passed via `INKLING_LORA=lora1.gguf,lora2.gguf` (comma-separated).
 6. **Never run `-np 2` at 128k context** on a 16 GB card.
 
