@@ -25,7 +25,8 @@ All hill-climb decode numbers are medians over a fixed 6-prompt panel (Python LR
 
 ### Which Model Should You Run?
 - **Qwen 3.8 27B (`switch-model qwen`, port `8081`)**: Fastest overall (80–108 tok/s decode, 1,642 tok/s prefill), lower factual hallucination, heavily accelerated by `rdna-boosts` + `llama-Frankenstein`.
-- **Inkling 2 Mini Unbound v3 (`switch-model inkling`, port `8082`)**: Uncensored `IQ3_M` with Prime anti-overthinking baked in, 100% VRAM-resident 128k KV cache, runs on clean upstream `llama.cpp` with zero patches (`-ncmoe 2 -ub 128` + DSpark `n_max=2` + `ngram-mod`).
+- **Inkling 2 Mini Unbound v3 (`switch-model inkling`, port `8082`)**: Uncensored `IQ3_M` with Prime anti-overthinking baked in (`-ncmoe 2 -ub 128`, 50–69 tok/s, `15.10 GiB` VRAM), 100% VRAM-resident 128k KV cache on clean upstream `llama.cpp`.
+- **Inkling 2 Mini Full-GPU (`switch-model inkling-fast`, port `8083`)**: `GSQ-RCO-IQ3_S` + `Unbound-v2.1-LoRA-r16` (`33 MiB`) at **100% GPU (`-ncmoe 0 -ub 256`)** → **74.1 tok/s** decode, **13.68 GiB** VRAM (**2.24 GiB free**). *(Set `INKLING_FAST_LORA=none` for base safeguarded `GSQ-RCO-IQ3_S` at **82.0 tok/s**.)*
 
 ---
 
@@ -98,10 +99,11 @@ ln -sfn ~/git/rdna4-16gb-local-llm/scripts/switch-model.sh ~/.local/bin/switch-m
 Only one 16 GB model occupies the GPU at a time. `switch-model` drains/stops any active server, waits for VRAM to clear, and launches the target model:
 
 ```bash
-switch-model qwen      # Start Qwen 3.8 27B on http://127.0.0.1:8081
-switch-model inkling   # Start Inkling 2 Mini Unbound v3 on http://127.0.0.1:8082
-switch-model status    # Show active model, ports, and VRAM usage
-switch-model stop      # Stop server and free GPU VRAM
+switch-model qwen          # Start Qwen 3.8 27B on http://127.0.0.1:8081
+switch-model inkling       # Start Inkling 2 Mini Unbound v3 on http://127.0.0.1:8082
+switch-model inkling-fast  # Start Inkling 2 Mini Full-GPU (GSQ-RCO-IQ3_S + Unbound v2.1 LoRA) on http://127.0.0.1:8083
+switch-model status        # Show active model, ports, and VRAM usage
+switch-model stop          # Stop server and free GPU VRAM
 ```
 
 ---
@@ -111,6 +113,7 @@ switch-model stop      # Stop server and free GPU VRAM
 Merge [`configs/opencode.example.json`](configs/opencode.example.json) into `~/.config/opencode/opencode.json`:
 - **`llamacpp/qwen38-27b`** → `http://127.0.0.1:8081/v1`
 - **`inkling2/inkling2-mini`** → `http://127.0.0.1:8082/v1`
+- **`inkling2-fast/inkling2-mini-fast`** → `http://127.0.0.1:8083/v1`
 
 ---
 
