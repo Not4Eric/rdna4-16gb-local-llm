@@ -3,7 +3,7 @@
 set -euo pipefail
 
 CMD="${1:-status}"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 QWEN_PORT="${QWEN_PORT:-8081}"
 INKLING_PORT="${INKLING_PORT:-8082}"
 INKLING_FAST_PORT="${INKLING_FAST_PORT:-8083}"

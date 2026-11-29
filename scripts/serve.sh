@@ -5,7 +5,7 @@ set -euo pipefail
 TARGET="${1:-}"
 [[ -n "$TARGET" ]] || { echo "Usage: $0 {qwen38-27b|inkling2-mini|inkling2-mini-fast}" >&2; exit 1; }
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 MODELS_DIR="${MODELS_DIR:-$REPO_ROOT/models}"
 HOST="${HOST:-127.0.0.1}"
 

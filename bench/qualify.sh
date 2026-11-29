@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
 # Run all 6 qualification gates (load, chat, reasoning, tools, 100k needles, determinism).
-# Usage: ./bench/qualify.sh [qwen|inkling]
+# Usage: ./bench/qualify.sh [qwen|inkling|inkling-fast]
 set -euo pipefail
 
 MODE="${1:-qwen}"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 
 if [[ "$MODE" == "qwen" ]]; then
   PORT="${QWEN_PORT:-8081}"
   MODEL="qwen38-27b"
+  BENCH_MODE="qwen"
+elif [[ "$MODE" == "inkling-fast" ]]; then
+  PORT="${INKLING_FAST_PORT:-8083}"
+  MODEL="inkling2-mini-fast"
+  BENCH_MODE="inkling"
 else
   PORT="${INKLING_PORT:-8082}"
   MODEL="inkling2-mini"
+  BENCH_MODE="inkling"
 fi
 
 echo "=== GATE 1: LOAD ($MODE) ==="
 "$REPO_ROOT/scripts/switch-model.sh" "$MODE"
 
-python3 - "$PORT" "$MODEL" "$MODE" << 'EOF'
+python3 - "$PORT" "$MODEL" "$BENCH_MODE" << 'EOF'
 import json, sys, urllib.request
 
 port, model, mode = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -67,7 +73,7 @@ print("GATES 2, 3, 4 PASSED!")
 EOF
 
 echo "=== GATE 5: 100K NEEDLE RETRIEVAL & DECODE ==="
-python3 "$REPO_ROOT/bench/longtest.py" --base-url "http://127.0.0.1:${PORT}" --model "$MODEL" --mode "$MODE" --tokens 100000 --gen 400 --reps 3
+python3 "$REPO_ROOT/bench/longtest.py" --base-url "http://127.0.0.1:${PORT}" --model "$MODEL" --mode "$BENCH_MODE" --tokens 100000 --gen 400 --reps 3
 
 echo "=== GATE 6: TEMP=0 DETERMINISM ==="
-python3 "$REPO_ROOT/bench/equiv.py" --base-url "http://127.0.0.1:${PORT}" --model "$MODEL" --mode "$MODE"
+python3 "$REPO_ROOT/bench/equiv.py" --base-url "http://127.0.0.1:${PORT}" --model "$MODEL" --mode "$BENCH_MODE"
