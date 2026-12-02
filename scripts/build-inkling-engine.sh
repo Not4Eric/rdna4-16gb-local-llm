@@ -11,8 +11,8 @@ BUILD_DIR="${BUILD_DIR:-$REPO_ROOT/build/inkling}"
 AMDGPU_TARGETS="${AMDGPU_TARGETS:-gfx1201}"
 ROCM_PATH="${ROCM_PATH:-/opt/rocm}"
 JOBS="${JOBS:-6}"
-# Set LLAMA_REF=rdna-boosts to track latest, or keep the tested r403 commit pinned.
-LLAMA_REF="${LLAMA_REF:-22658f1}"
+# Set LLAMA_REF=rdna-boosts to track latest, or keep the tested commit pinned.
+LLAMA_REF="${LLAMA_REF:-79f62679b}"
 
 mkdir -p "$VENDOR_DIR" "$REPO_ROOT/bin"
 SRC_DIR="$VENDOR_DIR/llama-rdna-boosts"
