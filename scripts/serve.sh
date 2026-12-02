@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# serve.sh [qwen38-27b|inkling2-mini|inkling2-mini-fast] -- start the model-specific llama-server binary in the background.
+# serve.sh [qwen38-27b|inkling2-mini] -- start the model-specific llama-server binary in the background.
 set -euo pipefail
 
 TARGET="${1:-}"
-[[ -n "$TARGET" ]] || { echo "Usage: $0 {qwen38-27b|inkling2-mini|inkling2-mini-fast}" >&2; exit 1; }
+[[ -n "$TARGET" ]] || { echo "Usage: $0 {qwen38-27b|inkling2-mini}" >&2; exit 1; }
 
 REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 MODELS_DIR="${MODELS_DIR:-$REPO_ROOT/models}"
@@ -45,23 +45,8 @@ case "$TARGET" in
     ARGS_FILE="$REPO_ROOT/configs/inkling2-mini.args"
     ENV_FILE="$REPO_ROOT/configs/inkling2-mini.env"
     ;;
-  inkling2-mini-fast)
-    PORT="${INKLING_FAST_PORT:-8083}"
-    ALIAS="inkling2-mini-fast"
-    BIN="${INKLING_SERVER_BIN:-${LLAMA_SERVER_BIN:-$REPO_ROOT/bin/llama-server-inkling}}"
-    MODEL="${INKLING_FAST_MODEL:-$MODELS_DIR/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf}"
-    DRAFT="${INKLING_DRAFT_MODEL:-$MODELS_DIR/dspark-Inkling-2-Mini-Q8_0-ista.gguf}"
-    [[ -f "$DRAFT" ]] || { echo "DSpark draft model not found: $DRAFT" >&2; exit 1; }
-    EXTRA_ARGS=(-md "$DRAFT")
-    LORA="${INKLING_LORA:-${INKLING_FAST_LORA:-$MODELS_DIR/Inkling-2-Mini-Unbound-v2.1-LoRA-r16.gguf}}"
-    if [[ -n "$LORA" && "$LORA" != "none" ]]; then
-      EXTRA_ARGS+=(--lora "$LORA")
-    fi
-    ARGS_FILE="$REPO_ROOT/configs/inkling2-mini-fast.args"
-    ENV_FILE="$REPO_ROOT/configs/inkling2-mini.env"
-    ;;
   *)
-    echo "Unknown target: $TARGET (expected qwen38-27b, inkling2-mini, or inkling2-mini-fast)" >&2
+    echo "Unknown target: $TARGET (expected qwen38-27b or inkling2-mini)" >&2
     exit 1
     ;;
 esac

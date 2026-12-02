@@ -39,26 +39,6 @@
           }
         }
       }
-    },
-    "inkling2-fast": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "llama.cpp (Inkling 2 Mini Full-GPU)",
-      "options": {
-        "baseURL": "http://127.0.0.1:8083/v1",
-        "apiKey": "local"
-      },
-      "models": {
-        "inkling2-mini-fast": {
-          "name": "Inkling 2 Mini GSQ-RCO IQ3_S + Unbound v2.1 LoRA (128k, Full-GPU)",
-          "tool_call": true,
-          "reasoning": true,
-          "limit": {
-            "context": 131072,
-            "input": 118784,
-            "output": 16384
-          }
-        }
-      }
     }
   }
 }

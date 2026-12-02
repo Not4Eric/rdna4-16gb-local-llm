@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run all 6 qualification gates (load, chat, reasoning, tools, 100k needles, determinism).
-# Usage: ./bench/qualify.sh [qwen|inkling|inkling-fast]
+# Usage: ./bench/qualify.sh [qwen|inkling]
 set -euo pipefail
 
 MODE="${1:-qwen}"
@@ -10,10 +10,6 @@ if [[ "$MODE" == "qwen" ]]; then
   PORT="${QWEN_PORT:-8081}"
   MODEL="qwen38-27b"
   BENCH_MODE="qwen"
-elif [[ "$MODE" == "inkling-fast" ]]; then
-  PORT="${INKLING_FAST_PORT:-8083}"
-  MODEL="inkling2-mini-fast"
-  BENCH_MODE="inkling"
 else
   PORT="${INKLING_PORT:-8082}"
   MODEL="inkling2-mini"

@@ -31,9 +31,9 @@ q4_0
 --ctx-checkpoints
 8
 -ot
-token_embd.weight=CPU
+token_embd\.weight=CPU,blk\.([0-5]|18|19|2[0-3])\.ffn_down_exps\.weight=CPU
 -ncmoe
-1
+0
 --spec-type
 draft-dspark,ngram-mod
 --spec-draft-n-max
